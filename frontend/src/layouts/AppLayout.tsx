@@ -8,6 +8,7 @@ import {
   Dumbbell,
   Home,
   Library,
+  LogOut,
   Menu,
   Play,
   Settings,
@@ -19,6 +20,7 @@ import {
 import { FitUsLogo } from '@/components/common/FitUsLogo'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useFitUsStore } from '@/store/useFitUsStore'
 import { WEEKLY_CALENDAR_TEMPLATE } from '@/data/workouts'
 import { cn, getInitials } from '@/lib/utils'
@@ -47,11 +49,21 @@ const MOBILE_NAV = [
 
 export function AppLayout() {
   const navigate = useNavigate()
+  const { user, logout } = useAuth()
   const profile = useFitUsStore((s) => s.profile)
   const notifications = useFitUsStore((s) => s.notifications)
   const sidebarCollapsed = useFitUsStore((s) => s.sidebarCollapsed)
   const toggleSidebar = useFitUsStore((s) => s.toggleSidebar)
   const markAllNotificationsRead = useFitUsStore((s) => s.markAllNotificationsRead)
+
+  const displayName = user?.displayName || profile.name
+  const currentLevel = user?.currentLevel ?? profile.level
+  const totalXp = user?.totalXp ?? 0
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login', { replace: true })
+  }
 
   const [notifOpen, setNotifOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -129,22 +141,21 @@ export function AppLayout() {
         </nav>
 
         {!sidebarCollapsed && (
-          <div className="m-3 rounded-2xl border border-border-subtle bg-surface p-3.5">
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="font-semibold text-primary">Level {profile.level}</span>
+          <div className="m-3 rounded-2xl border border-border-subtle bg-surface p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-primary">Level {currentLevel}</span>
               <span className="text-purple-bright font-semibold tabular-nums">
-                {profile.totalXp} XP
+                {totalXp} XP
               </span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-lime to-purple"
-                style={{ width: `${Math.min(100, (profile.totalXp / profile.nextLevelXp) * 100)}%` }}
-              />
-            </div>
-            <p className="mt-1.5 text-[11px] text-muted tabular-nums">
-              {profile.nextLevelXp - profile.totalXp} XP to Level {profile.level + 1} (sample)
-            </p>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-recessed py-2 text-xs font-medium text-secondary transition-colors hover:border-danger/40 hover:text-danger"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
           </div>
         )}
       </aside>
@@ -221,8 +232,8 @@ export function AppLayout() {
               <FitUsLogo />
             </div>
             <div className="hidden lg:flex items-center gap-2 text-xs text-muted">
-              <Badge variant="lime" className="text-[10px]">Phase 2 UI Demo</Badge>
-              <span>Local sample data • Backend connects in Phase 3+</span>
+              <Badge variant="lime" className="text-[10px]">Phase 3 Connected</Badge>
+              <span>Auth, profile, weight &amp; goals use live API</span>
             </div>
           </div>
 
@@ -300,13 +311,13 @@ export function AppLayout() {
               className="inline-flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-1 pr-2.5 transition-colors hover:border-border-strong"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-lime to-purple text-xs font-extrabold text-canvas">
-                {getInitials(profile.name)}
+                {getInitials(displayName)}
               </span>
               <span className="hidden sm:flex flex-col leading-tight">
                 <span className="text-xs font-semibold text-primary">
-                  {profile.name.split(' ')[0]}
+                  {displayName.split(' ')[0]}
                 </span>
-                <span className="text-[10px] text-muted">Lv. {profile.level}</span>
+                <span className="text-[10px] text-muted">Lv. {currentLevel}</span>
               </span>
             </NavLink>
           </div>

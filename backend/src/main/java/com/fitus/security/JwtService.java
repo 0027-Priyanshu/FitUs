@@ -1,13 +1,12 @@
 package com.fitus.security;
 
 import com.fitus.config.FitUsProperties;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -26,13 +25,8 @@ public class JwtService {
     public JwtService(FitUsProperties properties, Clock clock) {
         this.properties = properties;
         this.clock = clock;
-        SecretKey key = new SecretKeySpec(
-                properties.jwt().secret().getBytes(StandardCharsets.UTF_8),
-                "HmacSHA256"
-        );
-        this.jwtEncoder = NimbusJwtEncoder.withSecretKey(key)
-                .algorithm(MacAlgorithm.HS256)
-                .build();
+        byte[] secretBytes = properties.jwt().secret().getBytes(StandardCharsets.UTF_8);
+        this.jwtEncoder = new NimbusJwtEncoder(new ImmutableSecret<>(secretBytes));
     }
 
     public IssuedAccessToken issueAccessToken(UUID userId, String role) {

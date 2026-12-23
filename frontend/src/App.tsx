@@ -1,5 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AuthProvider } from '@/features/auth/AuthContext'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppLayout } from '@/layouts/AppLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { ToastRegion } from '@/components/ui/toast-region'
@@ -50,36 +52,40 @@ function NotFoundPage() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
 
-          <Route element={<AuthLayout />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/verify-email" element={<VerifyEmailPage />} />
-          </Route>
+            <Route element={<AuthLayout />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
+            </Route>
 
-          <Route path="/onboarding" element={<OnboardingPage />} />
-          <Route path="/workouts/active/:sessionId" element={<ActiveWorkoutPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/workouts/active/:sessionId" element={<ActiveWorkoutPage />} />
 
-          <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/workouts" element={<WorkoutsPage />} />
-            <Route path="/exercises" element={<ExercisesPage />} />
-            <Route path="/analytics" element={<AnalyticsPage />} />
-            <Route path="/achievements" element={<AchievementsPage />} />
-            <Route path="/nutrition" element={<NutritionPage />} />
-            <Route path="/profile" element={<ProfileSettingsPage initialTab="profile" />} />
-            <Route path="/settings" element={<ProfileSettingsPage initialTab="settings" />} />
-          </Route>
+              <Route element={<AppLayout />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/workouts" element={<WorkoutsPage />} />
+                <Route path="/exercises" element={<ExercisesPage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/achievements" element={<AchievementsPage />} />
+                <Route path="/nutrition" element={<NutritionPage />} />
+                <Route path="/profile" element={<ProfileSettingsPage initialTab="profile" />} />
+                <Route path="/settings" element={<ProfileSettingsPage initialTab="settings" />} />
+              </Route>
+            </Route>
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-        <ToastRegion />
-      </BrowserRouter>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+          <ToastRegion />
+        </BrowserRouter>
+      </AuthProvider>
     </QueryClientProvider>
   )
 }

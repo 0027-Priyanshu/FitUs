@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
   BarChart3,
   Check,
@@ -25,6 +26,9 @@ import { Badge } from '@/components/ui/badge'
 import { ProgressRing } from '@/components/common/ProgressRing'
 import { StreakPills } from '@/components/common/StreakPills'
 import { AchievementBadge } from '@/components/gamification/AchievementBadge'
+import { useAuth } from '@/features/auth/AuthContext'
+import { fitusApi } from '@/services/fitusApi'
+import { queryKeys } from '@/services/queryKeys'
 import { useFitUsStore } from '@/store/useFitUsStore'
 import { MOCK_ACHIEVEMENTS } from '@/data/achievements'
 import { DASHBOARD_HEART_RATE_SAMPLE } from '@/data/analytics'
@@ -33,20 +37,43 @@ import { formatNumber, formatWeight } from '@/lib/utils'
 
 export function DashboardPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const profile = useFitUsStore((s) => s.profile)
   const plans = useFitUsStore((s) => s.plans)
   const mealEntries = useFitUsStore((s) => s.mealEntries)
   const waterMl = useFitUsStore((s) => s.waterMl)
 
+  const profileQuery = useQuery({
+    queryKey: queryKeys.profile.me,
+    queryFn: ({ signal }) => fitusApi.profiles.me(signal),
+  })
+  const goalsQuery = useQuery({
+    queryKey: queryKeys.goals.all,
+    queryFn: ({ signal }) => fitusApi.goals.list(signal),
+  })
+
+  const liveProfile = profileQuery.data
+  const activeGoal = goalsQuery.data?.find((g) => g.isActive)
+  const unitSystem = liveProfile?.preferredUnitSystem ?? profile.unitSystem
+  const displayName = liveProfile?.displayName ?? user?.displayName ?? profile.name
+  const displayTimezone = liveProfile?.timezone ?? profile.timezone
+  const weeklyTarget = liveProfile?.weeklyWorkoutTarget ?? profile.weeklyWorkoutTarget
+  const currentWeightKg = liveProfile?.currentWeightKg ?? profile.currentWeightKg
+  const targetWeightKg = activeGoal?.targetWeightKg ?? profile.targetWeightKg
+  const displayLevel = user?.currentLevel ?? profile.level
+  const displayTotalXp = user?.totalXp ?? profile.totalXp
+  const displayDailyStreak = user?.dailyStreakCurrent ?? 0
+  const displayWeeklyStreak = user?.weeklyStreakCurrent ?? 0
+
   const consumedKcal = Math.round(mealEntries.reduce((acc, e) => acc + e.calories, 0))
   const consumedProtein = Math.round(mealEntries.reduce((acc, e) => acc + e.protein, 0))
   const completedThisWeek = WEEKLY_CALENDAR_TEMPLATE.filter((d) => d.status === 'completed').length
-  const weeklyPct = Math.round((completedThisWeek / Math.max(1, profile.weeklyWorkoutTarget)) * 100)
+  const weeklyPct = Math.round((completedThisWeek / Math.max(1, weeklyTarget)) * 100)
   const todaySlot = WEEKLY_CALENDAR_TEMPLATE.find((d) => d.status === 'today')
   const todayPlan = plans.find((p) => p.id === todaySlot?.planId) ?? plans[0]
   const unlockedRecent = MOCK_ACHIEVEMENTS.filter((a) => a.unlocked).slice(0, 2)
   const nextGoalBadge = MOCK_ACHIEVEMENTS.find((a) => !a.unlocked)
-  const firstName = profile.name.split(' ')[0]
+  const firstName = displayName.split(' ')[0]
 
   return (
     <div className="space-y-6">
@@ -55,24 +82,23 @@ export function DashboardPage() {
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-secondary">
-              Good morning, {firstName} • {profile.timezone}
+              Good morning, {firstName} • {displayTimezone}
             </p>
             <h1 className="text-3xl font-extrabold tracking-tight leading-tight sm:text-4xl">
               Ready to <span className="text-lime">forge</span> greatness.
             </h1>
             <p className="text-xs text-muted">
-              Level {profile.level} •{' '}
+              Level {displayLevel} •{' '}
               <span className="text-purple-bright font-semibold tabular-nums">
-                {formatNumber(profile.totalXp)} / {formatNumber(profile.nextLevelXp)} XP
-              </span>{' '}
-              (sample preview)
+                {formatNumber(displayTotalXp)} XP
+              </span>
             </p>
           </div>
 
           <div className="flex flex-col items-start gap-2.5 md:items-end">
             <StreakPills
-              dailyStreak={profile.dailyStreakCurrent}
-              weeklyStreak={profile.weeklyStreakCurrent}
+              dailyStreak={displayDailyStreak}
+              weeklyStreak={displayWeeklyStreak}
             />
             <div className="w-full md:w-56">
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
@@ -98,7 +124,7 @@ export function DashboardPage() {
                   <p className="text-xs font-medium text-secondary">Weekly Progress</p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-3xl font-extrabold tracking-tight tabular-nums">
-                      {completedThisWeek} / {profile.weeklyWorkoutTarget}
+                      {completedThisWeek} / {weeklyTarget}
                     </span>
                     <span className="text-xs text-muted">workouts completed</span>
                   </div>
@@ -135,7 +161,7 @@ export function DashboardPage() {
 
               <ProgressRing
                 value={completedThisWeek}
-                max={profile.weeklyWorkoutTarget}
+                max={weeklyTarget}
                 size={108}
                 strokeWidth={9}
                 color="var(--accent-lime)"
@@ -435,11 +461,13 @@ export function DashboardPage() {
               ))}
 
               <div className="mt-3 border-t border-border-subtle pt-3 flex items-center justify-between text-xs">
-                <span className="text-secondary">Upcoming Goal</span>
+                <span className="text-secondary">
+                  {activeGoal ? (activeGoal.title || activeGoal.goalType.replace(/_/g, ' ')) : 'Active Goal'}
+                </span>
                 <span className="font-semibold text-primary tabular-nums">
-                  {formatWeight(profile.currentWeightKg, profile.unitSystem)} →{' '}
+                  {formatWeight(currentWeightKg, unitSystem)} →{' '}
                   <span className="text-lime">
-                    {formatWeight(profile.targetWeightKg, profile.unitSystem)}
+                    {formatWeight(targetWeightKg, unitSystem)}
                   </span>
                 </span>
               </div>
