@@ -1,0 +1,84 @@
+/*
+ * FitUs Design Tokens — derived from Reference Images 1 & 2
+ * Dark-first midnight obsidian surfaces + neon lime primary + electric purple secondary.
+ * Theme-ready: future light mode overrides live cleanly under [data-theme="light"].
+ */
+
+:root,
+[data-theme='dark'] {
+  /* Core Surfaces */
+  --bg-canvas: #0b0c14;
+  --bg-surface: #131521;
+  --bg-elevated: #1a1d2b;
+  --bg-recessed: #0e1019;
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Typography */
+  --text-primary: #f5f7fa;
+  --text-secondary: #a1a8bc;
+  --text-muted: #6c7388;
+
+  /* Brand Accents (Reference Image 1 & 2) */
+  --accent-lime: #c5f82a;
+  --accent-lime-hover: #b4e61d;
+  --accent-lime-soft: rgba(197, 248, 42, 0.12);
+  --accent-lime-glow: rgba(197, 248, 42, 0.32);
+  --accent-lime-ink: #0b0c14;
+
+  --accent-purple: #7c5cff;
+  --accent-purple-bright: #9b7dff;
+  --accent-purple-soft: rgba(124, 92, 255, 0.14);
+  --accent-purple-glow: rgba(124, 92, 255, 0.36);
+
+  /* Semantic Accents */
+  --accent-emerald: #2ce87a;
+  --accent-amber: #fbbf24;
+  --status-danger: #f87171;
+
+  /* Badge Tier Gradients */
+  --tier-bronze-a: #e09f63;
+  --tier-bronze-b: #8f4f20;
+  --tier-silver-a: #e2e8f0;
+  --tier-silver-b: #748299;
+  --tier-gold-a: #fde047;
+  --tier-gold-b: #b45309;
+  --tier-platinum-a: #c5f82a;
+  --tier-platinum-b: #8b5cf6;
+
+  color-scheme: dark;
+}
+
+/* Future light mode placeholder tokens — architecture ready */
+[data-theme='light'] {
+  --bg-canvas: #f4f6fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #edf0f7;
+  --bg-recessed: #f8f9fc;
+
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-lime: #6da300;
+  --accent-lime-hover: #5c8a00;
+  --accent-lime-soft: rgba(109, 163, 0, 0.12);
+  --accent-lime-glow: rgba(109, 163, 0, 0.22);
+  --accent-lime-ink: #ffffff;
+
+  --accent-purple: #6b46f5;
+  --accent-purple-bright: #7c5cff;
+  --accent-purple-soft: rgba(107, 70, 245, 0.12);
+  --accent-purple-glow: rgba(107, 70, 245, 0.22);
+
+  --accent-emerald: #10b981;
+  --accent-amber: #d97706;
+  --status-danger: #dc2626;
+
+  color-scheme: light;
+}
