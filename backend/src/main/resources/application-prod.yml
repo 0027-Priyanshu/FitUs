@@ -1,0 +1,13 @@
+# Production safety profile — fails fast if required secrets are missing
+spring:
+  jpa:
+    show-sql: false
+
+springdoc:
+  swagger-ui:
+    enabled: false
+
+fitus:
+  auth:
+    refresh-cookie-secure: true
+    require-email-verification: true

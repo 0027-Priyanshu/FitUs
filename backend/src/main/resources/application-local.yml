@@ -1,0 +1,14 @@
+# Local development defaults (PostgreSQL + Mailpit)
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fitus}
+    username: ${DB_USERNAME:fitus}
+    password: ${DB_PASSWORD:fitus_local_dev}
+
+fitus:
+  jwt:
+    # Local-only fallback; override with JWT_SECRET env var in real setups
+    secret: ${JWT_SECRET:fitus-local-development-only-secret-key-at-least-32-bytes-long}
+  auth:
+    refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
+    require-email-verification: ${AUTH_REQUIRE_EMAIL_VERIFICATION:true}

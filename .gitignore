@@ -2,3 +2,15 @@
 *.md
 !/README.md
 !/readme.md
+
+# Environment & Secrets
+.env
+.env.local
+frontend/.env
+frontend/.env.local
+
+# Backend build output
+backend/.gradle/
+backend/build/
+!backend/gradle/wrapper/gradle-wrapper.jar
+
