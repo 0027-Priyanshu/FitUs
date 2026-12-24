@@ -44,8 +44,8 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
               AND s.status = 'COMPLETED'
               AND ws.isCompleted = true
               AND ws.setType <> 'WARMUP'
-              AND (:fromDate IS NULL OR s.localDate >= :fromDate)
-              AND (:toDate IS NULL OR s.localDate <= :toDate)
+              AND s.localDate >= :fromDate
+              AND s.localDate <= :toDate
             ORDER BY s.localDate ASC, ws.completedAt ASC, ws.id ASC
             """)
     List<EligibleCompletedSetRow> findEligibleCompletedSetsForUser(
@@ -71,8 +71,8 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
               AND ws.isCompleted = true
               AND ws.setType <> 'WARMUP'
               AND ws.exerciseId = :exerciseId
-              AND (:fromDate IS NULL OR s.localDate >= :fromDate)
-              AND (:toDate IS NULL OR s.localDate <= :toDate)
+              AND s.localDate >= :fromDate
+              AND s.localDate <= :toDate
             ORDER BY s.localDate ASC, ws.completedAt ASC, ws.id ASC
             """)
     List<EligibleCompletedSetRow> findEligibleSetsForExercise(

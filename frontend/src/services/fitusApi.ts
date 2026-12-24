@@ -377,6 +377,179 @@ export interface UpdateWorkoutHistoryPayload {
   rating?: number
 }
 
+// ---- Phase 5.1–5.5 Analytics DTOs ----
+
+export type AnalyticsPeriod = '7D' | '30D' | '90D' | '1Y' | 'ALL'
+
+export interface WeightPointDto {
+  date: string
+  weightKg: number
+  bodyFatPct: number | null
+}
+
+export interface GoalProgressSummaryDto {
+  goalId: string
+  goalType: string
+  title: string | null
+  startWeightKg: number | null
+  targetWeightKg: number | null
+  currentWeightKg: number | null
+  remainingKg: number | null
+  completionPct: number | null
+  targetDate: string | null
+}
+
+export interface BodyProgressDto {
+  period: string
+  from: string | null
+  to: string
+  currentWeightKg: number | null
+  change7dKg: number | null
+  change30dKg: number | null
+  periodChangeKg: number | null
+  hasBodyFatData: boolean
+  sufficientData: boolean
+  series: WeightPointDto[]
+  goalProgress: GoalProgressSummaryDto | null
+}
+
+export interface StrengthExerciseOptionDto {
+  exerciseId: string
+  exerciseName: string
+  trackingType: string
+  isBodyweight: boolean
+  completedSetCount: number
+  lastPerformedDate: string
+}
+
+export interface StrengthSessionPointDto {
+  sessionId: string
+  date: string
+  bestWeightKg: number | null
+  bestReps: number | null
+  estimated1RmKg: number | null
+  sessionVolumeKg: number
+}
+
+export interface PersonalRecordItemDto {
+  exerciseId: string
+  exerciseName: string
+  recordType: 'MAX_WEIGHT' | 'EST_1RM' | 'MAX_SESSION_VOLUME'
+  value: number
+  unit: string
+  reps: number | null
+  achievedDate: string
+  sessionId: string
+}
+
+export interface ExerciseStrengthDto {
+  exerciseId: string
+  exerciseName: string
+  trackingType: string
+  isBodyweight: boolean
+  period: string
+  from: string | null
+  to: string
+  bestWeightKg: number | null
+  bestReps: number | null
+  bestEstimated1RmKg: number | null
+  sufficientData: boolean
+  series: StrengthSessionPointDto[]
+  personalRecords: PersonalRecordItemDto[]
+}
+
+export interface AnalyticsOverviewDto {
+  period: string
+  from: string | null
+  to: string
+  completedWorkouts: number
+  totalDurationSeconds: number
+  totalVolumeKg: number
+  estimatedCaloriesKcal: number | null
+  personalRecordCount: number
+  currentDailyStreak: number
+  longestDailyStreak: number
+}
+
+export interface WorkoutBucketPointDto {
+  bucketStart: string
+  label: string
+  workoutCount: number
+  durationSeconds: number
+  volumeKg: number
+}
+
+export interface WorkoutAnalyticsDto {
+  period: string
+  from: string | null
+  to: string
+  completedWorkouts: number
+  totalDurationSeconds: number
+  totalVolumeKg: number
+  averageWorkoutsPerWeek: number
+  weeklyWorkoutTarget: number
+  currentWeekWorkouts: number
+  currentDailyStreak: number
+  longestDailyStreak: number
+  sufficientData: boolean
+  series: WorkoutBucketPointDto[]
+}
+
+export interface MuscleContributionItemDto {
+  slug: string
+  name: string
+  bodyRegion: string
+  weightedSets: number
+  percentage: number
+  primarySets: number
+  secondarySets: number
+  weightedVolumeKg: number
+}
+
+export interface MuscleAnalyticsDto {
+  period: string
+  from: string | null
+  to: string
+  totalWeightedSets: number
+  sufficientData: boolean
+  muscles: MuscleContributionItemDto[]
+}
+
+export interface PeriodComparisonDto {
+  label: string
+  currentFrom: string
+  currentTo: string
+  previousFrom: string
+  previousTo: string
+  currentWorkouts: number
+  previousWorkouts: number
+  workoutDelta: number
+  currentVolumeKg: number
+  previousVolumeKg: number
+  volumeDeltaKg: number
+  volumeChangePct: number | null
+  currentDurationSeconds: number
+  previousDurationSeconds: number
+  durationDeltaSeconds: number
+}
+
+export interface InsightItemDto {
+  type: 'CONSISTENCY' | 'VOLUME' | 'MUSCLE_BALANCE' | 'PLATEAU' | 'WEIGHT'
+  title: string
+  explanation: string
+  metric: string
+  periodWindow: string
+  dataSufficiency: 'SUFFICIENT' | 'INSUFFICIENT'
+}
+
+export interface InsightsDto {
+  weeklyComparison: PeriodComparisonDto
+  monthlyComparison: PeriodComparisonDto
+  sufficientData: boolean
+  insights: InsightItemDto[]
+  generatedAt: string
+}
+
 export const fitusApi = {
   auth: {
     register: (payload: { displayName: string; email: string; password: string }) =>
@@ -544,5 +717,26 @@ export const fitusApi = {
       apiClient.delete<void>(`/workout-sessions/${sessionId}/sets/${setId}`),
     complete: (sessionId: string, payload?: { notes?: string; rating?: number }) =>
       apiClient.post<WorkoutSessionDetailDto>(`/workout-sessions/${sessionId}/complete`, payload),
+  },
+  analytics: {
+    overview: (period: AnalyticsPeriod = '30D', signal?: AbortSignal) =>
+      apiClient.get<AnalyticsOverviewDto>(`/analytics/overview?period=${period}`, { signal }),
+    body: (period: AnalyticsPeriod = '30D', signal?: AbortSignal) =>
+      apiClient.get<BodyProgressDto>(`/analytics/body?period=${period}`, { signal }),
+    strengthExercises: (signal?: AbortSignal) =>
+      apiClient.get<StrengthExerciseOptionDto[]>('/analytics/strength/exercises', { signal }),
+    exerciseStrength: (exerciseId: string, period: AnalyticsPeriod = '90D', signal?: AbortSignal) =>
+      apiClient.get<ExerciseStrengthDto>(`/analytics/strength/${exerciseId}?period=${period}`, { signal }),
+    personalRecords: (page = 0, size = 10, signal?: AbortSignal) =>
+      apiClient.get<PageResponseDto<PersonalRecordItemDto>>(
+        `/analytics/personal-records?page=${page}&size=${size}`,
+        { signal },
+      ),
+    workouts: (period: AnalyticsPeriod = '30D', signal?: AbortSignal) =>
+      apiClient.get<WorkoutAnalyticsDto>(`/analytics/workouts?period=${period}`, { signal }),
+    muscles: (period: AnalyticsPeriod = '30D', signal?: AbortSignal) =>
+      apiClient.get<MuscleAnalyticsDto>(`/analytics/muscles?period=${period}`, { signal }),
+    insights: (signal?: AbortSignal) =>
+      apiClient.get<InsightsDto>('/analytics/insights', { signal }),
   },
 }

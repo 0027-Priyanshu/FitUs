@@ -23,4 +23,14 @@ export const queryKeys = {
     sessionDetail: (sessionId: string) => ['workout-sessions', 'detail', sessionId] as const,
     history: (params: Record<string, string | number | undefined>) => ['workout-sessions', 'history', params] as const,
   },
+  analytics: {
+    overview: (period: string) => ['analytics', 'overview', period] as const,
+    body: (period: string) => ['analytics', 'body', period] as const,
+    strengthExercises: ['analytics', 'strength', 'exercises'] as const,
+    strength: (exerciseId: string, period: string) => ['analytics', 'strength', exerciseId, period] as const,
+    personalRecords: (page: number, size: number) => ['analytics', 'personal-records', page, size] as const,
+    workouts: (period: string) => ['analytics', 'workouts', period] as const,
+    muscles: (period: string) => ['analytics', 'muscles', period] as const,
+    insights: ['analytics', 'insights'] as const,
+  },
 } as const

@@ -32,8 +32,7 @@ import { queryKeys } from '@/services/queryKeys'
 import { useFitUsStore } from '@/store/useFitUsStore'
 import { MOCK_ACHIEVEMENTS } from '@/data/achievements'
 import { DASHBOARD_HEART_RATE_SAMPLE } from '@/data/analytics'
-import { MOCK_WORKOUT_HISTORY } from '@/data/workouts'
-import { formatNumber, formatWeight } from '@/lib/utils'
+import { formatDuration, formatNumber, formatWeight } from '@/lib/utils'
 
 export function DashboardPage() {
   const navigate = useNavigate()
@@ -60,6 +59,12 @@ export function DashboardPage() {
     queryKey: queryKeys.workouts.activeSession,
     queryFn: ({ signal }) => fitusApi.workoutSessions.active(signal),
     retry: false,
+  })
+  const recentActivityQuery = useQuery({
+    queryKey: queryKeys.workouts.history({ status: 'COMPLETED', page: 0, size: 3 }),
+    queryFn: ({ signal }) =>
+      fitusApi.workoutSessions.history({ status: 'COMPLETED', page: 0, size: 3 }, signal),
+    staleTime: 60_000,
   })
 
   const startTodayMutation = useMutation({
@@ -529,20 +534,31 @@ export function DashboardPage() {
               </Link>
             </CardHeader>
             <CardContent className="space-y-2.5">
-              {MOCK_WORKOUT_HISTORY.slice(0, 3).map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between rounded-xl border border-border-subtle bg-recessed px-3 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-primary truncate">{item.title}</p>
-                    <p className="text-[10px] text-muted">{item.dateLabel} • {item.durationMin} min</p>
-                  </div>
-                  <span className="text-xs font-bold text-lime tabular-nums shrink-0">
-                    {formatWeight(item.totalVolumeKg, profile.unitSystem)}
-                  </span>
-                </div>
-              ))}
+              {recentActivityQuery.isLoading ? (
+                <p className="text-xs text-muted py-2">Loading recent workouts...</p>
+              ) : (recentActivityQuery.data?.items ?? []).length === 0 ? (
+                <p className="text-xs text-muted py-2">
+                  No completed workouts yet. Finish a session to see it here.
+                </p>
+              ) : (
+                (recentActivityQuery.data?.items ?? []).map((item) => (
+                  <Link
+                    key={item.id}
+                    to="/workouts"
+                    className="flex items-center justify-between rounded-xl border border-border-subtle bg-recessed px-3 py-2.5 transition-colors hover:border-border-strong"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-primary truncate">{item.title}</p>
+                      <p className="text-[10px] text-muted tabular-nums">
+                        {item.localDate} • {formatDuration(item.durationSeconds)}
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold text-lime tabular-nums shrink-0">
+                      {formatWeight(item.totalVolumeKg, unitSystem)}
+                    </span>
+                  </Link>
+                ))
+              )}
 
               <div className="mt-3 border-t border-border-subtle pt-3 flex items-center justify-between text-xs">
                 <span className="text-secondary">

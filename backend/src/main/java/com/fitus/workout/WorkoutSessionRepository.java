@@ -46,8 +46,8 @@ public interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, 
             WHERE s.userId = :userId
               AND s.deletedAt IS NULL
               AND s.status = 'COMPLETED'
-              AND (:fromDate IS NULL OR s.localDate >= :fromDate)
-              AND (:toDate IS NULL OR s.localDate <= :toDate)
+              AND s.localDate >= :fromDate
+              AND s.localDate <= :toDate
             ORDER BY s.localDate ASC, s.completedAt ASC, s.id ASC
             """)
     List<WorkoutSession> findCompletedInRange(
