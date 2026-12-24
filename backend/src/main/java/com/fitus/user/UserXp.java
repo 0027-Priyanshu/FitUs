@@ -69,4 +69,25 @@ public class UserXp {
     public int getWeeklyStreakCurrent() { return weeklyStreakCurrent; }
     public int getWeeklyStreakLongest() { return weeklyStreakLongest; }
     public LocalDate getLastCountedWeekStart() { return lastCountedWeekStart; }
+    public Instant getUpdatedAt() { return updatedAt; }
+
+    public void addXpAndSetLevel(long delta, int newLevel, Instant now) {
+        this.totalXp = Math.max(0L, this.totalXp + delta);
+        this.currentLevel = Math.max(1, newLevel);
+        this.updatedAt = now;
+    }
+
+    public void updateDailyStreak(int current, int longest, LocalDate lastLocalDate, Instant now) {
+        this.dailyStreakCurrent = Math.max(0, current);
+        this.dailyStreakLongest = Math.max(this.dailyStreakLongest, longest);
+        this.lastQualifyingLocalDate = lastLocalDate;
+        this.updatedAt = now;
+    }
+
+    public void updateWeeklyStreak(int current, int longest, LocalDate lastWeekStart, Instant now) {
+        this.weeklyStreakCurrent = Math.max(0, current);
+        this.weeklyStreakLongest = Math.max(this.weeklyStreakLongest, longest);
+        this.lastCountedWeekStart = lastWeekStart;
+        this.updatedAt = now;
+    }
 }

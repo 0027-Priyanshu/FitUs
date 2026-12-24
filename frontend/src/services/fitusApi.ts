@@ -550,6 +550,49 @@ export interface InsightsDto {
   generatedAt: string
 }
 
+// ---- Phase 6 Gamification DTOs ----
+
+export interface AchievementItemDto {
+  id: string
+  slug: string
+  title: string
+  description: string
+  category: string
+  tier: 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM'
+  metricType: string
+  targetValue: number
+  currentProgress: number
+  progressPct: number
+  xpReward: number
+  accent: 'lime' | 'purple' | 'dual' | 'amber'
+  unlocked: boolean
+  unlockedAt: string | null
+}
+
+export interface GamificationSummaryDto {
+  totalXp: number
+  currentLevel: number
+  xpInCurrentLevel: number
+  xpRequiredForNextLevel: number
+  levelProgressPct: number
+  currentDailyStreak: number
+  longestDailyStreak: number
+  currentWeeklyStreak: number
+  longestWeeklyStreak: number
+  unlockedCount: number
+  totalAchievements: number
+  latestUnlocked: AchievementItemDto[]
+}
+
+export interface XpLedgerItemDto {
+  id: string
+  sourceType: string
+  sourceId: string
+  xpDelta: number
+  description: string
+  createdAt: string
+}
+
 export const fitusApi = {
   auth: {
     register: (payload: { displayName: string; email: string; password: string }) =>
@@ -740,5 +783,24 @@ export const fitusApi = {
       apiClient.get<MuscleAnalyticsDto>(`/analytics/muscles?period=${period}`, { signal }),
     insights: (signal?: AbortSignal) =>
       apiClient.get<InsightsDto>('/analytics/insights', { signal }),
+  },
+  gamification: {
+    summary: (signal?: AbortSignal) =>
+      apiClient.get<GamificationSummaryDto>('/gamification/summary', { signal }),
+    achievements: (params?: { category?: string; tier?: string }, signal?: AbortSignal) => {
+      const qs = new URLSearchParams()
+      if (params?.category && params.category !== 'ALL') qs.set('category', params.category)
+      if (params?.tier && params.tier !== 'ALL') qs.set('tier', params.tier)
+      const q = qs.toString()
+      return apiClient.get<AchievementItemDto[]>(
+        q ? `/gamification/achievements?${q}` : '/gamification/achievements',
+        { signal },
+      )
+    },
+    xpLedger: (page = 0, size = 20, signal?: AbortSignal) =>
+      apiClient.get<PageResponseDto<XpLedgerItemDto>>(
+        `/gamification/xp-ledger?page=${page}&size=${size}`,
+        { signal },
+      ),
   },
 }

@@ -250,6 +250,11 @@ public class StrengthAnalyticsService {
         return new PageResponse<>(allPrs.subList(start, end), safePage, safeSize, allPrs.size(), totalPages);
     }
 
+    @Transactional(readOnly = true)
+    public int countPersonalRecordsForUser(UUID userId) {
+        return computeAllPersonalRecords(userId, null, null).size();
+    }
+
     List<PersonalRecordItem> computeAllPersonalRecords(UUID userId, LocalDate from, LocalDate to) {
         LocalDate safeFrom = from != null ? from : MIN_DATE;
         LocalDate safeTo = to != null ? to : LocalDate.now(clock);

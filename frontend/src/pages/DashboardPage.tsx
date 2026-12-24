@@ -30,7 +30,6 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { fitusApi } from '@/services/fitusApi'
 import { queryKeys } from '@/services/queryKeys'
 import { useFitUsStore } from '@/store/useFitUsStore'
-import { MOCK_ACHIEVEMENTS } from '@/data/achievements'
 import { DASHBOARD_HEART_RATE_SAMPLE } from '@/data/analytics'
 import { formatDuration, formatNumber, formatWeight } from '@/lib/utils'
 
@@ -66,6 +65,11 @@ export function DashboardPage() {
       fitusApi.workoutSessions.history({ status: 'COMPLETED', page: 0, size: 3 }, signal),
     staleTime: 60_000,
   })
+  const gamificationQuery = useQuery({
+    queryKey: queryKeys.gamification.summary,
+    queryFn: ({ signal }) => fitusApi.gamification.summary(signal),
+    staleTime: 30_000,
+  })
 
   const startTodayMutation = useMutation({
     mutationFn: (payload: { workoutPlanId?: string; workoutDayId?: string; title?: string }) =>
@@ -92,17 +96,18 @@ export function DashboardPage() {
   const weeklyTarget = liveProfile?.weeklyWorkoutTarget ?? profile.weeklyWorkoutTarget
   const currentWeightKg = liveProfile?.currentWeightKg ?? profile.currentWeightKg
   const targetWeightKg = activeGoal?.targetWeightKg ?? profile.targetWeightKg
-  const displayLevel = user?.currentLevel ?? profile.level
-  const displayTotalXp = user?.totalXp ?? profile.totalXp
-  const displayDailyStreak = user?.dailyStreakCurrent ?? 0
-  const displayWeeklyStreak = user?.weeklyStreakCurrent ?? 0
+  const gamification = gamificationQuery.data
+  const displayLevel = gamification?.currentLevel ?? user?.currentLevel ?? 1
+  const displayTotalXp = gamification?.totalXp ?? user?.totalXp ?? 0
+  const displayDailyStreak = gamification?.currentDailyStreak ?? user?.dailyStreakCurrent ?? 0
+  const displayWeeklyStreak = gamification?.currentWeeklyStreak ?? user?.weeklyStreakCurrent ?? 0
+  const levelProgressPct = gamification?.levelProgressPct ?? 0
 
   const consumedKcal = Math.round(mealEntries.reduce((acc, e) => acc + e.calories, 0))
   const consumedProtein = Math.round(mealEntries.reduce((acc, e) => acc + e.protein, 0))
   const scheduledWorkoutCount = scheduleDays.filter((d) => d.status === 'WORKOUT').length
   const weeklyPct = Math.round((scheduledWorkoutCount / Math.max(1, weeklyTarget)) * 100)
-  const unlockedRecent = MOCK_ACHIEVEMENTS.filter((a) => a.unlocked).slice(0, 2)
-  const nextGoalBadge = MOCK_ACHIEVEMENTS.find((a) => !a.unlocked)
+  const unlockedRecent = gamification?.latestUnlocked.slice(0, 2) ?? []
   const firstName = displayName.split(' ')[0]
 
   return (
@@ -134,7 +139,7 @@ export function DashboardPage() {
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-lime to-purple"
-                  style={{ width: `${Math.min(100, (profile.totalXp / profile.nextLevelXp) * 100)}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, levelProgressPct))}%` }}
                 />
               </div>
             </div>
@@ -494,32 +499,46 @@ export function DashboardPage() {
               </Link>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                {unlockedRecent.map((badge) => (
-                  <Link
-                    key={badge.id}
-                    to="/achievements"
-                    className="flex flex-col items-center rounded-tile border border-border-subtle bg-recessed p-3 text-center transition-colors hover:border-border-strong"
-                  >
-                    <AchievementBadge achievement={badge} size="sm" />
-                    <span className="mt-2 text-[11px] font-bold text-primary line-clamp-1">
-                      {badge.title}
-                    </span>
-                    <span className="text-[10px] text-muted">{badge.tier}</span>
-                  </Link>
-                ))}
-              </div>
-              {nextGoalBadge && (
-                <div className="rounded-xl border border-purple/25 bg-purple-soft/50 p-3 flex items-center gap-3">
+              {unlockedRecent.length === 0 ? (
+                <div className="rounded-xl border border-purple/25 bg-purple-soft/40 p-3 flex items-center gap-3">
                   <Trophy className="h-4 w-4 text-purple-bright shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-primary truncate">
-                      Next: {nextGoalBadge.title}
-                    </p>
-                    <p className="text-[10px] text-secondary tabular-nums">
-                      {nextGoalBadge.progress} / {nextGoalBadge.target} {nextGoalBadge.unit}
-                    </p>
-                  </div>
+                  <p className="text-xs text-secondary">
+                    Complete workouts to unlock your first hexagonal badge and earn bonus XP.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  {unlockedRecent.map((badge) => (
+                    <Link
+                      key={badge.id}
+                      to="/achievements"
+                      className="flex flex-col items-center rounded-tile border border-border-subtle bg-recessed p-3 text-center transition-colors hover:border-border-strong"
+                    >
+                      <AchievementBadge
+                        achievement={{
+                          id: badge.id,
+                          code: badge.slug,
+                          title: badge.title,
+                          description: badge.description,
+                          category: 'WORKOUTS',
+                          tier: badge.tier,
+                          badgeShape: badge.tier === 'PLATINUM' || badge.tier === 'GOLD' ? 'shield' : 'hexagon',
+                          accent: badge.accent,
+                          centerLabel: badge.targetValue >= 1000 ? `${Math.round(badge.targetValue / 1000)}K` : String(badge.targetValue),
+                          xpReward: badge.xpReward,
+                          progress: badge.currentProgress,
+                          target: badge.targetValue,
+                          unit: '',
+                          unlocked: true,
+                        }}
+                        size="sm"
+                      />
+                      <span className="mt-2 text-[11px] font-bold text-primary line-clamp-1">
+                        {badge.title}
+                      </span>
+                      <span className="text-[10px] text-muted">{badge.tier}</span>
+                    </Link>
+                  ))}
                 </div>
               )}
             </CardContent>

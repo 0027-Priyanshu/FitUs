@@ -71,5 +71,24 @@ public class DomainOutboxEvent {
 
     public UUID getId() { return id; }
     public String getEventType() { return eventType; }
+    public String getAggregateType() { return aggregateType; }
+    public UUID getAggregateId() { return aggregateId; }
+    public String getPayload() { return payload; }
     public String getStatus() { return status; }
+    public int getRetryCount() { return retryCount; }
+
+    public void markProcessed(Instant now) {
+        this.status = "PROCESSED";
+        this.processedAt = now;
+    }
+
+    public void recordFailure(Instant now, int maxRetries) {
+        this.retryCount += 1;
+        if (this.retryCount >= maxRetries) {
+            this.status = "FAILED";
+            this.processedAt = now;
+        } else {
+            this.availableAt = now.plusSeconds(30L * this.retryCount);
+        }
+    }
 }

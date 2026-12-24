@@ -33,4 +33,9 @@ export const queryKeys = {
     muscles: (period: string) => ['analytics', 'muscles', period] as const,
     insights: ['analytics', 'insights'] as const,
   },
+  gamification: {
+    summary: ['gamification', 'summary'] as const,
+    achievements: (category?: string, tier?: string) => ['gamification', 'achievements', category ?? 'ALL', tier ?? 'ALL'] as const,
+    xpLedger: (page: number, size: number) => ['gamification', 'xp-ledger', page, size] as const,
+  },
 } as const
