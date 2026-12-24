@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3,
   Check,
@@ -32,16 +32,17 @@ import { queryKeys } from '@/services/queryKeys'
 import { useFitUsStore } from '@/store/useFitUsStore'
 import { MOCK_ACHIEVEMENTS } from '@/data/achievements'
 import { DASHBOARD_HEART_RATE_SAMPLE } from '@/data/analytics'
-import { MOCK_WORKOUT_HISTORY, WEEKLY_CALENDAR_TEMPLATE } from '@/data/workouts'
+import { MOCK_WORKOUT_HISTORY } from '@/data/workouts'
 import { formatNumber, formatWeight } from '@/lib/utils'
 
 export function DashboardPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
   const profile = useFitUsStore((s) => s.profile)
-  const plans = useFitUsStore((s) => s.plans)
   const mealEntries = useFitUsStore((s) => s.mealEntries)
   const waterMl = useFitUsStore((s) => s.waterMl)
+  const pushToast = useFitUsStore((s) => s.pushToast)
 
   const profileQuery = useQuery({
     queryKey: queryKeys.profile.me,
@@ -51,9 +52,35 @@ export function DashboardPage() {
     queryKey: queryKeys.goals.all,
     queryFn: ({ signal }) => fitusApi.goals.list(signal),
   })
+  const scheduleQuery = useQuery({
+    queryKey: queryKeys.workouts.schedule(),
+    queryFn: ({ signal }) => fitusApi.workoutPlans.schedule(undefined, signal),
+  })
+  const activeSessionQuery = useQuery({
+    queryKey: queryKeys.workouts.activeSession,
+    queryFn: ({ signal }) => fitusApi.workoutSessions.active(signal),
+    retry: false,
+  })
+
+  const startTodayMutation = useMutation({
+    mutationFn: (payload: { workoutPlanId?: string; workoutDayId?: string; title?: string }) =>
+      fitusApi.workoutSessions.start({ id: crypto.randomUUID(), ...payload }),
+    onSuccess: (session) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.workouts.activeSession })
+      navigate(`/workouts/active/${session.id}`)
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Unable to start workout'
+      pushToast({ title: 'Could not start workout', description: msg, variant: 'danger' })
+    },
+  })
 
   const liveProfile = profileQuery.data
   const activeGoal = goalsQuery.data?.find((g) => g.isActive)
+  const schedule = scheduleQuery.data
+  const scheduleDays = schedule?.days ?? []
+  const todaySlot = schedule?.today ?? null
+  const activeSession = activeSessionQuery.data
   const unitSystem = liveProfile?.preferredUnitSystem ?? profile.unitSystem
   const displayName = liveProfile?.displayName ?? user?.displayName ?? profile.name
   const displayTimezone = liveProfile?.timezone ?? profile.timezone
@@ -67,10 +94,8 @@ export function DashboardPage() {
 
   const consumedKcal = Math.round(mealEntries.reduce((acc, e) => acc + e.calories, 0))
   const consumedProtein = Math.round(mealEntries.reduce((acc, e) => acc + e.protein, 0))
-  const completedThisWeek = WEEKLY_CALENDAR_TEMPLATE.filter((d) => d.status === 'completed').length
-  const weeklyPct = Math.round((completedThisWeek / Math.max(1, weeklyTarget)) * 100)
-  const todaySlot = WEEKLY_CALENDAR_TEMPLATE.find((d) => d.status === 'today')
-  const todayPlan = plans.find((p) => p.id === todaySlot?.planId) ?? plans[0]
+  const scheduledWorkoutCount = scheduleDays.filter((d) => d.status === 'WORKOUT').length
+  const weeklyPct = Math.round((scheduledWorkoutCount / Math.max(1, weeklyTarget)) * 100)
   const unlockedRecent = MOCK_ACHIEVEMENTS.filter((a) => a.unlocked).slice(0, 2)
   const nextGoalBadge = MOCK_ACHIEVEMENTS.find((a) => !a.unlocked)
   const firstName = displayName.split(' ')[0]
@@ -121,56 +146,58 @@ export function DashboardPage() {
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-4">
                 <div>
-                  <p className="text-xs font-medium text-secondary">Weekly Progress</p>
+                  <p className="text-xs font-medium text-secondary">Weekly Split</p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-3xl font-extrabold tracking-tight tabular-nums">
-                      {completedThisWeek} / {weeklyTarget}
+                      {scheduledWorkoutCount} / {weeklyTarget}
                     </span>
-                    <span className="text-xs text-muted">workouts completed</span>
+                    <span className="text-xs text-muted">
+                      {schedule?.activePlanName ? `workouts planned (${schedule.activePlanName})` : 'workouts planned'}
+                    </span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  {WEEKLY_CALENDAR_TEMPLATE.map((d) => (
-                    <div key={d.day} className="flex flex-col items-center gap-1.5">
+                  {scheduleDays.map((d) => (
+                    <div key={d.weekday} className="flex flex-col items-center gap-1.5">
                       <span
                         className={
-                          d.status === 'completed'
-                            ? 'flex h-8 w-8 items-center justify-center rounded-full bg-lime text-lime-ink'
-                            : d.status === 'today'
-                              ? 'flex h-8 w-8 items-center justify-center rounded-full border-2 border-lime bg-lime-soft text-lime text-[10px] font-bold'
-                              : d.status === 'rest'
+                          d.isToday
+                            ? 'flex h-8 w-8 items-center justify-center rounded-full border-2 border-lime bg-lime-soft text-lime text-[10px] font-bold'
+                            : d.status === 'WORKOUT'
+                              ? 'flex h-8 w-8 items-center justify-center rounded-full bg-lime/20 text-lime text-[10px]'
+                              : d.status === 'REST'
                                 ? 'flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-border-strong text-muted text-[10px]'
-                                : 'flex h-8 w-8 items-center justify-center rounded-full border border-border-strong text-secondary text-[10px]'
+                                : 'flex h-8 w-8 items-center justify-center rounded-full border border-border-subtle text-muted text-[10px]'
                         }
-                        title={`${d.day}: ${d.status}`}
+                        title={`${d.dayLabel}: ${d.workoutDayName ?? d.status}`}
                       >
-                        {d.status === 'completed' ? (
-                          <Check className="h-4 w-4 stroke-[2.8]" />
-                        ) : d.status === 'rest' ? (
+                        {d.status === 'WORKOUT' && !d.isToday ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : d.status === 'REST' ? (
                           'R'
-                        ) : (
-                          d.short
-                        )}
+                        ) : d.isToday ? (
+                          <span className="h-2 w-2 rounded-full bg-lime" />
+                        ) : null}
                       </span>
-                      <span className="text-[10px] font-medium text-muted">{d.short}</span>
+                      <span className="text-[10px] font-medium text-muted">{d.dayLabel.charAt(0)}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
               <ProgressRing
-                value={completedThisWeek}
+                value={scheduledWorkoutCount}
                 max={weeklyTarget}
                 size={108}
                 strokeWidth={9}
                 color="var(--accent-lime)"
-                ariaLabel="Weekly workout progress"
+                ariaLabel="Weekly workout schedule"
               >
                 <span className="text-xl font-extrabold text-lime tabular-nums">
                   {Math.min(100, weeklyPct)}%
                 </span>
-                <span className="text-[10px] text-muted">this week</span>
+                <span className="text-[10px] text-muted">planned</span>
               </ProgressRing>
             </div>
           </Card>
@@ -239,46 +266,103 @@ export function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Today's Workout Hero Card (Image 2 Pattern) */}
-          {todayPlan && (
-            <Card className="relative overflow-hidden border-lime/25 bg-gradient-to-br from-elevated via-surface to-canvas p-5 sm:p-6">
-              <div
-                className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-lime/15 blur-3xl"
-                aria-hidden="true"
-              />
-              <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-2">
-                  <Badge variant="lime">Today&apos;s Workout</Badge>
-                  <h2 className="text-2xl font-bold tracking-tight">{todayPlan.name}</h2>
-                  <p className="max-w-md text-xs text-secondary">{todayPlan.description}</p>
-                  <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-secondary">
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <Clock className="h-3.5 w-3.5 text-lime" />
-                      {todayPlan.durationMin} min
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <Dumbbell className="h-3.5 w-3.5 text-purple-bright" />
-                      {todayPlan.exercises.length} exercises
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Target className="h-3.5 w-3.5 text-emerald-accent" />
-                      {todayPlan.difficulty}
-                    </span>
+          {/* Today's Workout Hero Card (Live Phase 4.4 Schedule) */}
+          <Card className="relative overflow-hidden border-lime/25 bg-gradient-to-br from-elevated via-surface to-canvas p-5 sm:p-6">
+            <div
+              className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-lime/15 blur-3xl"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              {activeSession ? (
+                <>
+                  <div className="space-y-2">
+                    <Badge variant="solidLime">
+                      {activeSession.status === 'PAUSED' ? 'Paused Session' : 'Session In Progress'}
+                    </Badge>
+                    <h2 className="text-2xl font-bold tracking-tight">{activeSession.title}</h2>
+                    <p className="max-w-md text-xs text-secondary">
+                      Resume your active workout session right where you left off.
+                    </p>
                   </div>
-                </div>
-
-                <Button
-                  size="lg"
-                  variant="lime"
-                  onClick={() => navigate(`/workouts/active/${todayPlan.id}`)}
-                  className="shrink-0"
-                >
-                  Start Workout
-                  <Play className="h-4 w-4 fill-current" />
-                </Button>
-              </div>
-            </Card>
-          )}
+                  <Button
+                    size="lg"
+                    variant="lime"
+                    onClick={() => navigate(`/workouts/active/${activeSession.id}`)}
+                    className="shrink-0"
+                  >
+                    Resume Workout
+                    <Play className="h-4 w-4 fill-current" />
+                  </Button>
+                </>
+              ) : todaySlot?.status === 'WORKOUT' && todaySlot.workoutDayId ? (
+                <>
+                  <div className="space-y-2">
+                    <Badge variant="lime">Today&apos;s Workout</Badge>
+                    <h2 className="text-2xl font-bold tracking-tight">{todaySlot.workoutDayName}</h2>
+                    <p className="max-w-md text-xs text-secondary">
+                      Scheduled from your active plan: {schedule?.activePlanName}.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-secondary">
+                      <span className="inline-flex items-center gap-1.5 tabular-nums">
+                        <Dumbbell className="h-3.5 w-3.5 text-purple-bright" />
+                        {todaySlot.exerciseCount} exercises
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 text-lime" />
+                        {todaySlot.date}
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    size="lg"
+                    variant="lime"
+                    disabled={startTodayMutation.isPending}
+                    onClick={() =>
+                      startTodayMutation.mutate({
+                        workoutPlanId: schedule?.activePlanId ?? undefined,
+                        workoutDayId: todaySlot.workoutDayId ?? undefined,
+                        title: todaySlot.workoutDayName ?? 'Workout',
+                      })
+                    }
+                    className="shrink-0"
+                  >
+                    {startTodayMutation.isPending ? 'Starting...' : 'Start Workout'}
+                    <Play className="h-4 w-4 fill-current" />
+                  </Button>
+                </>
+              ) : todaySlot?.status === 'REST' ? (
+                <>
+                  <div className="space-y-2">
+                    <Badge variant="purple">Rest Day</Badge>
+                    <h2 className="text-2xl font-bold tracking-tight">Recovery &amp; Mobility</h2>
+                    <p className="max-w-md text-xs text-secondary">
+                      Today is a planned rest day in {schedule?.activePlanName}. Hydrate, stretch, and prepare for your next session.
+                    </p>
+                  </div>
+                  <Button size="lg" variant="surface" onClick={() => navigate('/workouts')} className="shrink-0">
+                    View Schedule
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <Badge variant="default">No Workout Scheduled</Badge>
+                    <h2 className="text-2xl font-bold tracking-tight">Set Your Weekly Split</h2>
+                    <p className="max-w-md text-xs text-secondary">
+                      Create or activate a workout plan and assign days to see Today&apos;s Workout here.
+                    </p>
+                    <div className="flex items-center gap-2 text-xs text-muted">
+                      <Target className="h-3.5 w-3.5 text-emerald-accent" />
+                      Target: {weeklyTarget} workouts / week
+                    </div>
+                  </div>
+                  <Button size="lg" variant="lime" onClick={() => navigate('/workouts')} className="shrink-0">
+                    Open Planner
+                  </Button>
+                </>
+              )}
+            </div>
+          </Card>
 
           {/* Quick Actions (Image 2 Pattern) */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

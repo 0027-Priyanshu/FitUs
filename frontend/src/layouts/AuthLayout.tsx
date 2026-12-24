@@ -22,9 +22,9 @@ export function AuthLayout() {
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-md">
           <div className="mb-4 flex justify-center">
-            <Badge variant="purple" className="gap-1.5 py-1">
+            <Badge variant="lime" className="gap-1.5 py-1">
               <ShieldCheck className="h-3.5 w-3.5" />
-              UI Preview Only — Auth Backend Connects in Phase 3
+              Secure Account Access • FitUs
             </Badge>
           </div>
           <Outlet />
@@ -32,7 +32,7 @@ export function AuthLayout() {
       </main>
 
       <footer className="py-5 text-center text-[11px] text-muted">
-        FitUs • Your Fitness. Your Journey. • Phase 2 Frontend Experience
+        FitUs • Your Fitness. Your Journey.
       </footer>
     </div>
   )

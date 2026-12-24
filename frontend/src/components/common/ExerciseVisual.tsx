@@ -2,19 +2,20 @@ import type { MuscleGroup } from '@/types'
 import { cn } from '@/lib/utils'
 
 interface ExerciseVisualProps {
-  muscle: MuscleGroup
+  muscle: MuscleGroup | string
   className?: string
   compact?: boolean
 }
 
-const MUSCLE_HIGHLIGHT: Record<MuscleGroup, string> = {
-  Chest: 'chest',
-  Back: 'back',
-  Shoulders: 'shoulders',
-  Arms: 'arms',
-  Legs: 'legs',
-  Core: 'core',
-  'Full Body': 'all',
+function resolveZone(muscle: string): string {
+  const m = muscle.toLowerCase()
+  if (m.includes('chest') || m.includes('pec')) return 'chest'
+  if (m.includes('back') || m.includes('lat') || m.includes('trap')) return 'back'
+  if (m.includes('shoulder') || m.includes('delt')) return 'shoulders'
+  if (m.includes('arm') || m.includes('bicep') || m.includes('tricep') || m.includes('forearm')) return 'arms'
+  if (m.includes('leg') || m.includes('quad') || m.includes('hamstring') || m.includes('glute') || m.includes('calv') || m.includes('calf')) return 'legs'
+  if (m.includes('core') || m.includes('ab') || m.includes('oblique')) return 'core'
+  return 'all'
 }
 
 /**
@@ -22,7 +23,7 @@ const MUSCLE_HIGHLIGHT: Record<MuscleGroup, string> = {
  * exercise tip visual—zero random stock photos.
  */
 export function ExerciseVisual({ muscle, className, compact = false }: ExerciseVisualProps) {
-  const active = MUSCLE_HIGHLIGHT[muscle]
+  const active = resolveZone(muscle)
   const fillFor = (zone: string) =>
     active === 'all' || active === zone
       ? 'var(--accent-lime)'

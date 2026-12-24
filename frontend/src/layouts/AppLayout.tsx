@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
   Bell,
   BarChart3,
@@ -21,8 +22,9 @@ import { FitUsLogo } from '@/components/common/FitUsLogo'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/features/auth/AuthContext'
+import { fitusApi } from '@/services/fitusApi'
+import { queryKeys } from '@/services/queryKeys'
 import { useFitUsStore } from '@/store/useFitUsStore'
-import { WEEKLY_CALENDAR_TEMPLATE } from '@/data/workouts'
 import { cn, getInitials } from '@/lib/utils'
 
 const PRIMARY_NAV = [
@@ -68,8 +70,21 @@ export function AppLayout() {
   const [notifOpen, setNotifOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const unreadCount = notifications.filter((n) => !n.read).length
-  const todayPlanId =
-    WEEKLY_CALENDAR_TEMPLATE.find((d) => d.status === 'today')?.planId ?? 'plan-upper-strength'
+
+  const activeSessionQuery = useQuery({
+    queryKey: queryKeys.workouts.activeSession,
+    queryFn: ({ signal }) => fitusApi.workoutSessions.active(signal),
+    retry: false,
+  })
+  const activeSession = activeSessionQuery.data
+
+  const handleStartWorkoutCta = () => {
+    if (activeSession) {
+      navigate(`/workouts/active/${activeSession.id}`)
+      return
+    }
+    navigate('/workouts')
+  }
 
   return (
     <div className="min-h-screen bg-canvas text-primary flex">
@@ -232,8 +247,8 @@ export function AppLayout() {
               <FitUsLogo />
             </div>
             <div className="hidden lg:flex items-center gap-2 text-xs text-muted">
-              <Badge variant="lime" className="text-[10px]">Phase 3 Connected</Badge>
-              <span>Auth, profile, weight &amp; goals use live API</span>
+              <Badge variant="lime" className="text-[10px]">Phase 4 Live</Badge>
+              <span>Auth, profiles, goals, exercises &amp; workouts connected</span>
             </div>
           </div>
 
@@ -241,11 +256,11 @@ export function AppLayout() {
             <Button
               size="sm"
               variant="lime"
-              onClick={() => navigate(`/workouts/active/${todayPlanId}`)}
+              onClick={handleStartWorkoutCta}
               className="hidden sm:inline-flex"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              Start Workout
+              {activeSession ? 'Resume Workout' : 'Start Workout'}
             </Button>
 
             {/* Notifications */}
