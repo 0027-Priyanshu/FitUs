@@ -701,8 +701,10 @@ export const fitusApi = {
       workoutDayId?: string
       title?: string
     }) => apiClient.post<WorkoutSessionDetailDto>('/workout-sessions', payload),
-    active: (signal?: AbortSignal) =>
-      apiClient.get<WorkoutSessionDetailDto | undefined>('/workout-sessions/active', { signal }),
+    active: async (signal?: AbortSignal): Promise<WorkoutSessionDetailDto | null> => {
+      const res = await apiClient.get<WorkoutSessionDetailDto | undefined>('/workout-sessions/active', { signal })
+      return res ?? null
+    },
     get: (sessionId: string, signal?: AbortSignal) =>
       apiClient.get<WorkoutSessionDetailDto>(`/workout-sessions/${sessionId}`, { signal }),
     pause: (sessionId: string) =>
