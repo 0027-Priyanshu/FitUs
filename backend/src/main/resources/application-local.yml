@@ -1,4 +1,7 @@
 # Local development defaults (PostgreSQL + Mailpit)
+server:
+  port: ${SERVER_PORT:8085}
+
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5434/fitus}
