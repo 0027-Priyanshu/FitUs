@@ -593,6 +593,127 @@ export interface XpLedgerItemDto {
   createdAt: string
 }
 
+// ---- Phase 7 Nutrition DTOs ----
+
+export interface FoodServingDto {
+  id: string
+  label: string
+  grams: number
+  isDefault: boolean
+}
+
+export interface FoodDto {
+  id: string
+  slug: string | null
+  name: string
+  category: string
+  foodState: 'RAW' | 'PREPARED'
+  isVegetarian: boolean
+  region: 'INDIAN' | 'GLOBAL'
+  caloriesPer100g: number
+  proteinPer100g: number
+  carbsPer100g: number
+  fatPer100g: number
+  fibrePer100g: number
+  sugarPer100g: number
+  source: string
+  sourceNote: string | null
+  isSystem: boolean
+  servings: FoodServingDto[]
+}
+
+export interface UpsertFoodPayload {
+  name: string
+  category: string
+  foodState?: 'RAW' | 'PREPARED'
+  isVegetarian?: boolean
+  region?: 'INDIAN' | 'GLOBAL'
+  caloriesPer100g: number
+  proteinPer100g: number
+  carbsPer100g: number
+  fatPer100g: number
+  fibrePer100g?: number
+  sugarPer100g?: number
+  servingLabel?: string
+  servingGrams?: number
+}
+
+export interface MealEntryDto {
+  id: string
+  foodId: string | null
+  localDate: string
+  mealType: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'CUSTOM'
+  customMealLabel: string | null
+  foodNameSnapshot: string
+  servingLabelSnapshot: string
+  quantity: number
+  grams: number
+  caloriesKcal: number
+  proteinG: number
+  carbsG: number
+  fatG: number
+  fibreG: number
+  sugarG: number
+  notes: string | null
+  createdAt: string
+}
+
+export interface NutritionTargetsDto {
+  dailyCalorieTarget: number
+  proteinTargetG: number
+  carbsTargetG: number
+  fatTargetG: number
+  waterTargetMl: number
+}
+
+export interface NutrientProgressDto {
+  target: number
+  consumed: number
+  remaining: number
+  completionPct: number
+  exceeded: boolean
+}
+
+export interface DailyNutritionDto {
+  date: string
+  totals: {
+    caloriesKcal: number
+    proteinG: number
+    carbsG: number
+    fatG: number
+    fibreG: number
+    sugarG: number
+  }
+  targets: NutritionTargetsDto
+  caloriesProgress: NutrientProgressDto
+  proteinProgress: NutrientProgressDto
+  carbsProgress: NutrientProgressDto
+  fatProgress: NutrientProgressDto
+  waterMl: number
+  entries: MealEntryDto[]
+}
+
+export interface NutritionHistoryDto {
+  period: string
+  from: string | null
+  to: string
+  loggedDays: number
+  avgCaloriesKcal: number
+  avgProteinG: number
+  avgCarbsG: number
+  avgFatG: number
+  targets: NutritionTargetsDto
+  days: Array<{
+    date: string
+    caloriesKcal: number
+    proteinG: number
+    carbsG: number
+    fatG: number
+    fibreG: number
+    entryCount: number
+  }>
+}
+
 export const fitusApi = {
   auth: {
     register: (payload: { displayName: string; email: string; password: string }) =>
@@ -802,5 +923,49 @@ export const fitusApi = {
         `/gamification/xp-ledger?page=${page}&size=${size}`,
         { signal },
       ),
+  },
+  nutrition: {
+    foods: (
+      params: { q?: string; category?: string; vegOnly?: boolean; page?: number; size?: number },
+      signal?: AbortSignal,
+    ) => {
+      const qs = new URLSearchParams()
+      if (params.q?.trim()) qs.set('q', params.q.trim())
+      if (params.category && params.category !== 'ALL') qs.set('category', params.category)
+      if (params.vegOnly) qs.set('vegOnly', 'true')
+      qs.set('page', String(params.page ?? 0))
+      qs.set('size', String(params.size ?? 20))
+      return apiClient.get<PageResponseDto<FoodDto>>(`/nutrition/foods?${qs.toString()}`, { signal })
+    },
+    createFood: (payload: UpsertFoodPayload) =>
+      apiClient.post<FoodDto>('/nutrition/foods', payload),
+    archiveFood: (foodId: string) =>
+      apiClient.delete<void>(`/nutrition/foods/${foodId}`),
+    daily: (date?: string, signal?: AbortSignal) =>
+      apiClient.get<DailyNutritionDto>(
+        date ? `/nutrition/daily?date=${date}` : '/nutrition/daily',
+        { signal },
+      ),
+    logMeal: (payload: {
+      foodId: string
+      localDate?: string
+      mealType: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'CUSTOM'
+      servingId?: string
+      quantity: number
+      overrideGrams?: number
+      notes?: string
+    }) => apiClient.post<MealEntryDto>('/nutrition/meals', payload),
+    updateMeal: (entryId: string, payload: { quantity: number; grams?: number; notes?: string }) =>
+      apiClient.put<MealEntryDto>(`/nutrition/meals/${entryId}`, payload),
+    deleteMeal: (entryId: string) =>
+      apiClient.delete<void>(`/nutrition/meals/${entryId}`),
+    updateWater: (amountMl: number, localDate?: string) =>
+      apiClient.put<{ waterMl: number }>('/nutrition/water', { amountMl, localDate }),
+    targets: (signal?: AbortSignal) =>
+      apiClient.get<NutritionTargetsDto>('/nutrition/targets', { signal }),
+    updateTargets: (payload: NutritionTargetsDto) =>
+      apiClient.put<NutritionTargetsDto>('/nutrition/targets', payload),
+    history: (period: AnalyticsPeriod = '30D', signal?: AbortSignal) =>
+      apiClient.get<NutritionHistoryDto>(`/nutrition/history?period=${period}`, { signal }),
   },
 }

@@ -38,8 +38,6 @@ export function DashboardPage() {
   const queryClient = useQueryClient()
   const { user } = useAuth()
   const profile = useFitUsStore((s) => s.profile)
-  const mealEntries = useFitUsStore((s) => s.mealEntries)
-  const waterMl = useFitUsStore((s) => s.waterMl)
   const pushToast = useFitUsStore((s) => s.pushToast)
 
   const profileQuery = useQuery({
@@ -68,6 +66,11 @@ export function DashboardPage() {
   const gamificationQuery = useQuery({
     queryKey: queryKeys.gamification.summary,
     queryFn: ({ signal }) => fitusApi.gamification.summary(signal),
+    staleTime: 30_000,
+  })
+  const nutritionQuery = useQuery({
+    queryKey: queryKeys.nutrition.daily(),
+    queryFn: ({ signal }) => fitusApi.nutrition.daily(undefined, signal),
     staleTime: 30_000,
   })
 
@@ -103,8 +106,13 @@ export function DashboardPage() {
   const displayWeeklyStreak = gamification?.currentWeeklyStreak ?? user?.weeklyStreakCurrent ?? 0
   const levelProgressPct = gamification?.levelProgressPct ?? 0
 
-  const consumedKcal = Math.round(mealEntries.reduce((acc, e) => acc + e.calories, 0))
-  const consumedProtein = Math.round(mealEntries.reduce((acc, e) => acc + e.protein, 0))
+  const liveNutrition = nutritionQuery.data
+  const consumedKcal = liveNutrition ? Math.round(liveNutrition.totals.caloriesKcal) : 0
+  const consumedProtein = liveNutrition ? Math.round(liveNutrition.totals.proteinG) : 0
+  const calorieTarget = liveNutrition?.targets.dailyCalorieTarget ?? profile.dailyCalorieTarget
+  const proteinTarget = liveNutrition?.targets.proteinTargetG ?? profile.proteinTargetG
+  const liveWaterMl = liveNutrition?.waterMl ?? 0
+  const waterTargetMl = liveNutrition?.targets.waterTargetMl ?? profile.waterTargetMl
   const scheduledWorkoutCount = scheduleDays.filter((d) => d.status === 'WORKOUT').length
   const weeklyPct = Math.round((scheduledWorkoutCount / Math.max(1, weeklyTarget)) * 100)
   const unlockedRecent = gamification?.latestUnlocked.slice(0, 2) ?? []
@@ -226,14 +234,14 @@ export function DashboardPage() {
                 <div className="flex flex-col items-center rounded-tile border border-border-subtle bg-recessed p-3 sm:p-4">
                   <ProgressRing
                     value={consumedKcal}
-                    max={profile.dailyCalorieTarget}
+                    max={calorieTarget}
                     size={90}
                     strokeWidth={7}
                     color="var(--accent-lime)"
                     ariaLabel="Calories consumed"
                   >
                     <span className="text-sm font-bold tabular-nums">{formatNumber(consumedKcal)}</span>
-                    <span className="text-[10px] text-muted">/ {formatNumber(profile.dailyCalorieTarget)}</span>
+                    <span className="text-[10px] text-muted">/ {formatNumber(calorieTarget)}</span>
                   </ProgressRing>
                   <span className="mt-2.5 text-xs font-semibold text-primary">Calories</span>
                   <span className="text-[10px] text-muted">kcal logged</span>
@@ -241,17 +249,17 @@ export function DashboardPage() {
 
                 <div className="flex flex-col items-center rounded-tile border border-border-subtle bg-recessed p-3 sm:p-4">
                   <ProgressRing
-                    value={waterMl}
-                    max={profile.waterTargetMl}
+                    value={liveWaterMl}
+                    max={waterTargetMl}
                     size={90}
                     strokeWidth={7}
                     color="var(--accent-emerald)"
                     ariaLabel="Water intake"
                   >
                     <span className="text-sm font-bold tabular-nums">
-                      {(waterMl / 1000).toFixed(2)}L
+                      {(liveWaterMl / 1000).toFixed(2)}L
                     </span>
-                    <span className="text-[10px] text-muted">/ {(profile.waterTargetMl / 1000).toFixed(1)}L</span>
+                    <span className="text-[10px] text-muted">/ {(waterTargetMl / 1000).toFixed(1)}L</span>
                   </ProgressRing>
                   <span className="mt-2.5 text-xs font-semibold text-primary">Water</span>
                   <span className="text-[10px] text-muted">hydration</span>
@@ -453,22 +461,22 @@ export function DashboardPage() {
               <div className="flex items-baseline justify-between tabular-nums">
                 <div>
                   <span className="text-2xl font-bold">{formatNumber(consumedKcal)}</span>
-                  <span className="text-xs text-muted"> / {formatNumber(profile.dailyCalorieTarget)} kcal</span>
+                  <span className="text-xs text-muted"> / {formatNumber(calorieTarget)} kcal</span>
                 </div>
                 <span className="text-xs font-semibold text-emerald-accent">
-                  {Math.max(0, profile.dailyCalorieTarget - consumedKcal)} left
+                  {Math.max(0, calorieTarget - consumedKcal)} left
                 </span>
               </div>
 
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between">
                   <span className="text-secondary">Protein</span>
-                  <span className="font-semibold tabular-nums">{consumedProtein}g / {profile.proteinTargetG}g</span>
+                  <span className="font-semibold tabular-nums">{consumedProtein}g / {proteinTarget}g</span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
                   <div
                     className="h-full rounded-full bg-lime"
-                    style={{ width: `${Math.min(100, (consumedProtein / profile.proteinTargetG) * 100)}%` }}
+                    style={{ width: `${Math.min(100, (consumedProtein / Math.max(1, proteinTarget)) * 100)}%` }}
                   />
                 </div>
               </div>
@@ -478,7 +486,7 @@ export function DashboardPage() {
                   <Droplets className="h-4 w-4 text-purple-bright" />
                   <div>
                     <p className="text-xs font-semibold tabular-nums">
-                      {waterMl} / {profile.waterTargetMl} ml
+                      {liveWaterMl} / {waterTargetMl} ml
                     </p>
                     <p className="text-[10px] text-muted">Daily hydration</p>
                   </div>

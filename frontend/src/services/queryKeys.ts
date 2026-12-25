@@ -38,4 +38,11 @@ export const queryKeys = {
     achievements: (category?: string, tier?: string) => ['gamification', 'achievements', category ?? 'ALL', tier ?? 'ALL'] as const,
     xpLedger: (page: number, size: number) => ['gamification', 'xp-ledger', page, size] as const,
   },
+  nutrition: {
+    foods: (q?: string, category?: string, vegOnly?: boolean, page?: number) =>
+      ['nutrition', 'foods', q ?? '', category ?? 'ALL', Boolean(vegOnly), page ?? 0] as const,
+    daily: (date?: string) => ['nutrition', 'daily', date ?? 'today'] as const,
+    targets: ['nutrition', 'targets'] as const,
+    history: (period: string) => ['nutrition', 'history', period] as const,
+  },
 } as const
