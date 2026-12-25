@@ -22,6 +22,7 @@ import { ExercisesPage } from '@/pages/ExercisesPage'
 import { AnalyticsPage } from '@/pages/AnalyticsPage'
 import { AchievementsPage } from '@/pages/AchievementsPage'
 import { NutritionPage } from '@/pages/NutritionPage'
+import { AiAssistantPage } from '@/pages/AiAssistantPage'
 import { ProfileSettingsPage } from '@/pages/ProfileSettingsPage'
 
 const queryClient = new QueryClient({
@@ -76,6 +77,7 @@ export default function App() {
                 <Route path="/analytics" element={<AnalyticsPage />} />
                 <Route path="/achievements" element={<AchievementsPage />} />
                 <Route path="/nutrition" element={<NutritionPage />} />
+                <Route path="/assistant" element={<AiAssistantPage />} />
                 <Route path="/profile" element={<ProfileSettingsPage initialTab="profile" />} />
                 <Route path="/settings" element={<ProfileSettingsPage initialTab="settings" />} />
               </Route>

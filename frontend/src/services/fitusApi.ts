@@ -714,6 +714,47 @@ export interface NutritionHistoryDto {
   }>
 }
 
+// ---- Phase 8 AI Assistant DTOs ----
+
+export interface AiStatusDto {
+  configured: boolean
+  provider: string
+  model: string | null
+  message: string
+}
+
+export interface AiConversationSummaryDto {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AiMessageDto {
+  id: string
+  role: 'USER' | 'ASSISTANT' | 'SYSTEM'
+  content: string
+  provider: string | null
+  model: string | null
+  promptTokens: number | null
+  completionTokens: number | null
+  createdAt: string
+}
+
+export interface AiConversationDetailDto {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+  messages: AiMessageDto[]
+}
+
+export interface AiSendMessageResponseDto {
+  userMessage: AiMessageDto
+  assistantMessage: AiMessageDto
+  usedFitUsContext: boolean
+}
+
 export const fitusApi = {
   auth: {
     register: (payload: { displayName: string; email: string; password: string }) =>
@@ -967,5 +1008,23 @@ export const fitusApi = {
       apiClient.put<NutritionTargetsDto>('/nutrition/targets', payload),
     history: (period: AnalyticsPeriod = '30D', signal?: AbortSignal) =>
       apiClient.get<NutritionHistoryDto>(`/nutrition/history?period=${period}`, { signal }),
+  },
+  ai: {
+    status: (signal?: AbortSignal) => apiClient.get<AiStatusDto>('/ai/status', { signal }),
+    createConversation: (title?: string) =>
+      apiClient.post<AiConversationSummaryDto>('/ai/conversations', { title }),
+    listConversations: (page = 0, size = 30, signal?: AbortSignal) =>
+      apiClient.get<PageResponseDto<AiConversationSummaryDto>>(
+        `/ai/conversations?page=${page}&size=${size}`,
+        { signal },
+      ),
+    getConversation: (id: string, signal?: AbortSignal) =>
+      apiClient.get<AiConversationDetailDto>(`/ai/conversations/${id}`, { signal }),
+    renameConversation: (id: string, title: string) =>
+      apiClient.patch<AiConversationSummaryDto>(`/ai/conversations/${id}`, { title }),
+    deleteConversation: (id: string) =>
+      apiClient.delete<void>(`/ai/conversations/${id}`),
+    sendMessage: (conversationId: string, content: string) =>
+      apiClient.post<AiSendMessageResponseDto>(`/ai/conversations/${conversationId}/messages`, { content }),
   },
 }

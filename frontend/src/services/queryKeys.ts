@@ -45,4 +45,9 @@ export const queryKeys = {
     targets: ['nutrition', 'targets'] as const,
     history: (period: string) => ['nutrition', 'history', period] as const,
   },
+  ai: {
+    status: ['ai', 'status'] as const,
+    conversations: ['ai', 'conversations'] as const,
+    conversationDetail: (id: string) => ['ai', 'conversations', id] as const,
+  },
 } as const

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   Bell,
   BarChart3,
+  Bot,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
@@ -34,6 +35,7 @@ const PRIMARY_NAV = [
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/achievements', label: 'Achievements', icon: Trophy },
   { to: '/nutrition', label: 'Nutrition', icon: Utensils },
+  { to: '/assistant', label: 'AI Coach', icon: Bot },
 ]
 
 const SECONDARY_NAV = [
