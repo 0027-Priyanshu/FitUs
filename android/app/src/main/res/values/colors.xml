@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fitus_canvas">#0B0C14</color>
+    <color name="fitus_recessed">#0F111B</color>
+    <color name="fitus_surface">#131521</color>
+    <color name="fitus_elevated">#1A1D2B</color>
+    <color name="fitus_lime">#C5F82A</color>
+    <color name="fitus_lime_ink">#0B0C14</color>
+    <color name="fitus_purple">#7C5CFF</color>
+    <color name="fitus_text_primary">#F5F7FA</color>
+    <color name="fitus_text_secondary">#9AA2B5</color>
+    <color name="fitus_text_muted">#6C7388</color>
+    <color name="fitus_danger">#F87171</color>
+    <color name="fitus_border">#23273A</color>
+</resources>

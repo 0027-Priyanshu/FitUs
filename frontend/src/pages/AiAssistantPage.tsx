@@ -38,7 +38,9 @@ export function AiAssistantPage() {
   const statusQuery = useQuery({
     queryKey: queryKeys.ai.status,
     queryFn: ({ signal }) => fitusApi.ai.status(signal),
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   })
 
   const conversationsQuery = useQuery({
@@ -85,6 +87,7 @@ export function AiAssistantPage() {
     },
     onSuccess: () => {
       setDraft('')
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ai.status })
       void queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversations })
       if (selectedId) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversationDetail(selectedId) })
@@ -128,12 +131,23 @@ export function AiAssistantPage() {
 
       {/* Provider Status Banner */}
       {status && !status.configured && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-accent/35 bg-amber-accent/10 p-3.5 text-xs text-secondary">
-          <AlertTriangle className="h-4 w-4 text-amber-accent shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-primary">AI Provider Not Configured ({status.provider})</p>
-            <p className="mt-0.5">{status.message}</p>
+        <div className="flex items-start justify-between gap-3 rounded-2xl border border-amber-accent/35 bg-amber-accent/10 p-3.5 text-xs text-secondary">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="h-4 w-4 text-amber-accent shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-primary">AI Provider Not Configured ({status.provider})</p>
+              <p className="mt-0.5">{status.message}</p>
+            </div>
           </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={statusQuery.isFetching}
+            onClick={() => void statusQuery.refetch()}
+            className="shrink-0"
+          >
+            {statusQuery.isFetching ? 'Checking...' : 'Recheck'}
+          </Button>
         </div>
       )}
 

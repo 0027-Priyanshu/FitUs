@@ -115,4 +115,43 @@ class AiAssistantServiceTest {
                 .extracting(e -> ((ApiException) e).getStatus())
                 .isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
     }
+
+    @Test
+    void sendMessage_rejectsOversizedInputWith400() {
+        UUID convId = UUID.randomUUID();
+        when(convRepo.findByIdAndUserIdAndDeletedAtIsNull(convId, userId))
+                .thenReturn(Optional.of(new AiConversation(convId, userId, "Chat", NOW)));
+        props.setMaxInputChars(20);
+
+        assertThatThrownBy(() -> service.sendMessage(convId, new SendMessageRequest("A message way longer than twenty characters")))
+                .isInstanceOf(ApiException.class)
+                .extracting(e -> ((ApiException) e).getStatus())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void openAiCompatibleWithoutApiKey_isNotConfigured() {
+        AiProperties p = new AiProperties();
+        p.setProvider("openai-compatible");
+        p.setBaseUrl("https://api.openai.com");
+        p.setModel("gpt-4o-mini");
+        p.setApiKey("");
+        assertThat(p.isConfigured()).isFalse();
+
+        p.setApiKey("test-key-present");
+        assertThat(p.isConfigured()).isTrue();
+    }
+
+    @Test
+    void httpAiProvider_whenUnconfigured_throws503WithoutCallingNetwork() {
+        AiProperties p = new AiProperties();
+        p.setProvider("none");
+        HttpAiProvider httpProvider = new HttpAiProvider(p, new com.fasterxml.jackson.databind.ObjectMapper());
+
+        assertThat(httpProvider.isConfigured()).isFalse();
+        assertThatThrownBy(() -> httpProvider.generateReply("system", List.of(new AiProvider.ChatMessage("USER", "hi"))))
+                .isInstanceOf(ApiException.class)
+                .extracting(e -> ((ApiException) e).getStatus())
+                .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    }
 }

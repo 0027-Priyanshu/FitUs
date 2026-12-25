@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FitUs" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/fitus_lime</item>
+        <item name="colorOnPrimary">@color/fitus_lime_ink</item>
+        <item name="colorSecondary">@color/fitus_purple</item>
+        <item name="colorOnSecondary">@color/fitus_text_primary</item>
+        <item name="android:windowBackground">@color/fitus_canvas</item>
+        <item name="colorSurface">@color/fitus_surface</item>
+        <item name="colorOnSurface">@color/fitus_text_primary</item>
+        <item name="android:statusBarColor">@color/fitus_canvas</item>
+        <item name="android:navigationBarColor">@color/fitus_recessed</item>
+    </style>
+</resources>

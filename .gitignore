@@ -5,9 +5,19 @@
 
 # Environment & Secrets
 .env
-.env.local
+.env.*
+!.env.example
 frontend/.env
-frontend/.env.local
+frontend/.env.*
+!frontend/.env.example
+backend/.env
+backend/.env.*
+
+# Database Backups (never commit dumps)
+backups/
+*.dump
+*.sql.gz
+*.backup
 
 # Backend build output
 backend/.gradle/

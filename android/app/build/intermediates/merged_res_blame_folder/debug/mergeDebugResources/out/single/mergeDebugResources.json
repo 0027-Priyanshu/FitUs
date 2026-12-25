@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "com.fitus.android.app-debug-34:/layout_activity_login.xml.flat",
+        "source": "com.fitus.android.app-main-36:/layout/activity_login.xml"
+    },
+    {
+        "merged": "com.fitus.android.app-debug-34:/layout_activity_active_workout.xml.flat",
+        "source": "com.fitus.android.app-main-36:/layout/activity_active_workout.xml"
+    },
+    {
+        "merged": "com.fitus.android.app-debug-34:/xml_network_security_config.xml.flat",
+        "source": "com.fitus.android.app-debug-35:/xml/network_security_config.xml"
+    },
+    {
+        "merged": "com.fitus.android.app-debug-34:/layout_activity_main.xml.flat",
+        "source": "com.fitus.android.app-main-36:/layout/activity_main.xml"
+    }
+]

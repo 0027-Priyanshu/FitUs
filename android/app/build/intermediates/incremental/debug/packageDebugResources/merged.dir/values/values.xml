@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fitus_border">#23273A</color>
+    <color name="fitus_canvas">#0B0C14</color>
+    <color name="fitus_danger">#F87171</color>
+    <color name="fitus_elevated">#1A1D2B</color>
+    <color name="fitus_lime">#C5F82A</color>
+    <color name="fitus_lime_ink">#0B0C14</color>
+    <color name="fitus_purple">#7C5CFF</color>
+    <color name="fitus_recessed">#0F111B</color>
+    <color name="fitus_surface">#131521</color>
+    <color name="fitus_text_muted">#6C7388</color>
+    <color name="fitus_text_primary">#F5F7FA</color>
+    <color name="fitus_text_secondary">#9AA2B5</color>
+    <string name="app_name">FitUs</string>
+    <string name="tagline">Your Fitness. Your Journey.</string>
+    <style name="Theme.FitUs" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/fitus_lime</item>
+        <item name="colorOnPrimary">@color/fitus_lime_ink</item>
+        <item name="colorSecondary">@color/fitus_purple</item>
+        <item name="colorOnSecondary">@color/fitus_text_primary</item>
+        <item name="android:windowBackground">@color/fitus_canvas</item>
+        <item name="colorSurface">@color/fitus_surface</item>
+        <item name="colorOnSurface">@color/fitus_text_primary</item>
+        <item name="android:statusBarColor">@color/fitus_canvas</item>
+        <item name="android:navigationBarColor">@color/fitus_recessed</item>
+    </style>
+</resources>

@@ -1,0 +1,14 @@
+[
+    {
+        "merged": "com.fitus.android.app-mergeDebugResources-33:/layout/activity_main.xml",
+        "source": "com.fitus.android.app-main-36:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.fitus.android.app-mergeDebugResources-33:/layout/activity_login.xml",
+        "source": "com.fitus.android.app-main-36:/layout/activity_login.xml"
+    },
+    {
+        "merged": "com.fitus.android.app-mergeDebugResources-33:/layout/activity_active_workout.xml",
+        "source": "com.fitus.android.app-main-36:/layout/activity_active_workout.xml"
+    }
+]
