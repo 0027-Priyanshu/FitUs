@@ -146,6 +146,129 @@ def append_realistic_human():
     return body, eye_l, eye_r
 
 
+    return body, eye_l, eye_r
+
+
+def refine_athletic_upper_body(body_obj):
+    """
+    Phase 14.10 — Subtle, naturally athletic upper-body sculpting directly on the
+    1.78 m CC0 Blender Studio mesh (BEFORE vertex colors, rigging, and shorts).
+
+    Design targets (athletic fitness instructor, NOT exaggerated bodybuilder):
+      - Rounded natural deltoid caps (anterior/lateral/posterior)
+      - Clearer bilateral pectoral volume and soft lower-pec contour
+      - Balanced biceps, triceps, and proximal forearm proportions
+      - Subtle latissimus V-taper and upper-back fullness
+      - Smooth neck-to-trapezius transition into shoulders
+
+    Hard preservation masks:
+      - Head / face / ears / eyes untouched (weight 0 above z = 1.555)
+      - Hands / wrists / fingers untouched (weight 0 outside |x| > 0.375 or z < 0.99)
+      - Shorts zone, pelvis, legs, and feet untouched (weight 0 below z = 1.02)
+    """
+    mesh = body_obj.data
+    mesh.update()
+
+    # Pre-compute smooth displacements using original rest-pose coordinates & normals
+    deltas = [Vector((0.0, 0.0, 0.0))] * len(mesh.vertices)
+    for i, v in enumerate(mesh.vertices):
+        p = v.co
+        x, y, z = p.x, p.y, p.z
+
+        # Strict hard-zero preservation bounds (legs, shorts, face/head, hands/fingers)
+        if z <= 1.02 or z >= 1.555:
+            continue
+        ax = abs(x)
+        if ax >= 0.375:
+            continue
+
+        # Smooth fade masks at boundaries
+        z_bot = smoothstep(1.02, 1.09, z)
+        z_top = smoothstep(1.555, 1.495, z)
+        hand_fade = smoothstep(0.375, 0.325, ax)
+        sx = 1.0 if x >= 0.0 else -1.0
+
+        # Anatomical directional weights (front is -Y, back is +Y)
+        front = smoothstep(0.03, -0.04, y)
+        back = smoothstep(-0.03, 0.04, y)
+        lat = smoothstep(0.11, 0.21, ax)
+
+        n = v.normal.normalized() if v.normal.length > 1e-6 else Vector((0.0, 0.0, 1.0))
+        d = Vector((0.0, 0.0, 0.0))
+
+        # 1. Shoulders — natural rounded deltoid cap (lateral + anterior/posterior)
+        delt_env = gauss2(ax, z, 0.215, 1.395, 0.045, 0.052) * smoothstep(0.15, 0.195, ax)
+        delt_side = gauss2(ax, z, 0.228, 1.402, 0.036, 0.044)
+        d += n * (0.0115 * delt_env)
+        d += Vector((sx * 0.0085 * delt_side, 0.0, 0.0032 * delt_side))
+
+        # 2. Chest — natural bilateral pectoral dome + soft lower contour
+        pec_mask = front * smoothstep(0.008, 0.035, ax) * smoothstep(0.205, 0.145, ax)
+        pec_dome = pec_mask * gauss2(ax, z, 0.095, 1.352, 0.058, 0.044)
+        pec_upper = pec_mask * gauss2(ax, z, 0.092, 1.402, 0.052, 0.026)
+        # Very soft natural lower-pec crease (never a sharp artificial groove)
+        pec_under = pec_mask * gauss2(ax, z, 0.096, 1.292, 0.056, 0.011)
+        d += n * (0.0115 * pec_dome + 0.0050 * pec_upper - 0.0028 * pec_under)
+        d.y -= 0.0032 * pec_dome  # Slight forward athletic chest projection
+
+        # 3. Arms — realistic biceps, triceps, and proximal forearm fullness
+        arm_zone = smoothstep(0.205, 0.245, ax) * hand_fade
+        if arm_zone > 0.0:
+            # Biceps belly (anterior upper arm)
+            bicep = arm_zone * front * gauss2(ax, z, 0.268, 1.265, 0.042, 0.055)
+            # Triceps horseshoe volume (posterior upper arm)
+            tricep = arm_zone * back * gauss2(ax, z, 0.262, 1.275, 0.042, 0.058)
+            # Proximal forearm taper (below elbow, fading smoothly before wrist)
+            forearm = arm_zone * gauss2(ax, z, 0.328, 1.095, 0.036, 0.048)
+            d += n * (0.0072 * bicep + 0.0078 * tricep + 0.0042 * forearm)
+
+        # 4. Back — subtle latissimus V-taper & upper-back / rhomboid fullness
+        lat_env = back * smoothstep(0.06, 0.125, ax) * smoothstep(0.225, 0.165, ax) * gauss(z, 1.255, 0.095)
+        upper_back = back * gauss2(ax, z, 0.088, 1.365, 0.058, 0.058) * smoothstep(0.01, 0.045, ax)
+        d += n * (0.0095 * lat_env + 0.0068 * upper_back)
+        d.x += sx * 0.0075 * lat_env  # Subtle natural athletic V-taper
+
+        # 5. Neck & Trapezius — smooth natural transition into shoulders
+        trap = smoothstep(0.025, 0.068, ax) * smoothstep(0.195, 0.135, ax) * gauss(z, 1.468, 0.034)
+        trap_back = trap * (0.35 + 0.65 * back)
+        d += Vector((0.0, 0.0, 0.0075 * trap_back)) + n * (0.0058 * trap_back)
+
+        # Subtle lower-neck thickness (fades to 0 strictly below chin/jaw)
+        neck_env = gauss(z, 1.505, 0.026) * smoothstep(0.095, 0.055, ax) * z_top
+        d += n * (0.0032 * neck_env)
+
+        deltas[i] = d * z_bot
+
+    for i, delta in enumerate(deltas):
+        if delta.length_squared > 0.0:
+            mesh.vertices[i].co += delta
+    mesh.update()
+
+    # Very light restorative smooth strictly on the refined upper-body band
+    # so transitions stay velvety and anatomical with zero pinching
+    vg_name = "__fitus_refine_tmp"
+    vg = body_obj.vertex_groups.new(name=vg_name)
+    for i, v in enumerate(mesh.vertices):
+        z, ax = v.co.z, abs(v.co.x)
+        if 1.04 < z < 1.545 and ax < 0.36:
+            w = smoothstep(1.04, 1.11, z) * smoothstep(1.545, 1.495, z) * smoothstep(0.36, 0.315, ax)
+            if w > 0.01:
+                vg.add([i], 0.35 * w, "REPLACE")
+
+    sm = body_obj.modifiers.new(name="UpperBodySmooth", type="SMOOTH")
+    sm.vertex_group = vg_name
+    sm.factor = 0.28
+    sm.iterations = 1
+    bpy.ops.object.select_all(action="DESELECT")
+    body_obj.select_set(True)
+    bpy.context.view_layer.objects.active = body_obj
+    bpy.ops.object.modifier_apply(modifier=sm.name)
+    old_vg = body_obj.vertex_groups.get(vg_name)
+    if old_vg is not None:
+        body_obj.vertex_groups.remove(old_vg)
+    mesh.update()
+
+
 def make_skin_material(name: str):
     """
     Natural medium-neutral procedural PBR human skin material.
@@ -278,11 +401,25 @@ def paint_natural_skin_vertex_colors(body_obj):
         b -= 0.05 * cheek
 
         # Subtle anatomical grounding shadow in groin, under-pec & armpits
-        under_pec = front * gauss2(ax, z, 0.095, 1.295, 0.062, 0.012)
-        sternum = front * gauss2(x, z, 0.0, 1.355, 0.012, 0.060)
-        ab_line = front * gauss2(x, z, 0.0, 1.155, 0.009, 0.125)
-        spine = back * gauss2(x, z, 0.0, 1.265, 0.012, 0.175)
-        ao = min(0.18, 0.11 * under_pec + 0.08 * sternum + 0.07 * ab_line + 0.10 * spine)
+        under_pec = front * gauss2(ax, z, 0.096, 1.294, 0.060, 0.013)
+        sternum = front * gauss2(x, z, 0.0, 1.355, 0.013, 0.058)
+        delt_tie = front * gauss2(ax, z, 0.168, 1.390, 0.022, 0.042)
+        clavicle = front * gauss2(ax, z, 0.088, 1.448, 0.058, 0.010)
+        ab_line = front * gauss2(x, z, 0.0, 1.155, 0.010, 0.125)
+        spine = back * gauss2(x, z, 0.0, 1.275, 0.013, 0.178)
+        scapula = back * gauss2(ax, z, 0.118, 1.335, 0.028, 0.048)
+        lat_shade = back * gauss2(ax, z, 0.142, 1.215, 0.026, 0.072)
+        ao = min(
+            0.20,
+            0.13 * under_pec
+            + 0.09 * sternum
+            + 0.07 * delt_tie
+            + 0.05 * clavicle
+            + 0.07 * ab_line
+            + 0.12 * spine
+            + 0.07 * scapula
+            + 0.06 * lat_shade,
+        )
         r *= 1.0 - ao
         g *= 1.0 - ao
         b *= 1.0 - ao
@@ -625,6 +762,9 @@ def create_athletic_shorts(body, arm_obj):
 def main():
     clear_scene()
     body, eye_l, eye_r = append_realistic_human()
+
+    # Phase 14.10: Subtle naturally athletic upper-body refinement
+    refine_athletic_upper_body(body)
 
     # Paint subtle natural skin & eye vertex colors
     paint_natural_skin_vertex_colors(body)
