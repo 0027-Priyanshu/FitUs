@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Archive,
@@ -36,6 +36,12 @@ import {
 import { queryKeys } from '@/services/queryKeys'
 import { useFitUsStore } from '@/store/useFitUsStore'
 import { cn } from '@/lib/utils'
+
+const LazyExercise3DViewer = lazy(() =>
+  import('@/components/exercise-3d/Exercise3DViewer').then((m) => ({
+    default: m.Exercise3DViewer,
+  })),
+)
 
 const CATEGORIES: Array<'ALL' | ExerciseCategoryApi> = [
   'ALL',
@@ -84,7 +90,7 @@ export function ExercisesPage() {
   const pageSize = 12
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [detailTab, setDetailTab] = useState<'overview' | 'muscles' | 'instructions'>('overview')
+  const [detailTab, setDetailTab] = useState<'overview' | 'muscles' | 'instructions' | '3d'>('overview')
 
   // Create / Edit custom exercise dialog state
   const [formOpen, setFormOpen] = useState(false)
@@ -525,7 +531,7 @@ export function ExercisesPage() {
               />
 
               <div className="flex items-center gap-5 border-b border-border-subtle mb-4">
-                {(['overview', 'muscles', 'instructions'] as const).map((t) => (
+                {(['overview', 'muscles', 'instructions', '3d'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -535,7 +541,7 @@ export function ExercisesPage() {
                       detailTab === t ? 'text-lime' : 'text-secondary hover:text-primary',
                     )}
                   >
-                    {t}
+                    {t === '3d' ? '3D Demo' : t}
                     {detailTab === t && (
                       <span className="absolute bottom-0 inset-x-0 h-0.5 bg-lime rounded-full" />
                     )}
@@ -609,6 +615,23 @@ export function ExercisesPage() {
                     </p>
                   )}
                 </div>
+              )}
+
+              {detailTab === '3d' && (
+                <Suspense
+                  fallback={
+                    <div className="h-56 animate-pulse rounded-xl border border-border-subtle bg-recessed flex items-center justify-center text-xs text-muted">
+                      Loading 3D demonstrator...
+                    </div>
+                  }
+                >
+                  <LazyExercise3DViewer
+                    exerciseSlug={selected.slug}
+                    exerciseName={selected.name}
+                    primaryMuscles={selected.primaryMuscles}
+                    secondaryMuscles={selected.secondaryMuscles}
+                  />
+                </Suspense>
               )}
 
               {detailTab === 'instructions' && (
